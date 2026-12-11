@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WarrantyDesk (demo)</title>
+<meta name="claude:search" content="A demo warranty claims management web app for an automotive company, with a sign-in page and three roles (dealer, warranty executive, approver). Users browse dealer claims, run automatic eligibility checks on months in service, odometer, duplicates and cost, approve or reject claims, log new claims, and view a failure Pareto dashboard. Uses made-up data only.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f4;--sf:#fff;--ink:#14232b;--mu:#5b6b74;--ln:#d3dce1;--ac:#0f5c6e;--acT:#e0eff2;--ok:#1f7a4d;--okT:#e1f3e9;--wn:#a35f00;--wnT:#fbefd9;--bd:#b3322b;--bdT:#fae5e3;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1f;--sf:#16252c;--ink:#e6eef1;--mu:#93a5ae;--ln:#2a3c45;--ac:#4fb3c8;--acT:#173740;--ok:#5cc98f;--okT:#14301f;--wn:#e8a33d;--wnT:#352a12;--bd:#f0877f;--bdT:#3a1d1b;--on:#0f1a1f}}
+:root[data-theme="dark"]{--bg:#0f1a1f;--sf:#16252c;--ink:#e6eef1;--mu:#93a5ae;--ln:#2a3c45;--ac:#4fb3c8;--acT:#173740;--ok:#5cc98f;--okT:#14301f;--wn:#e8a33d;--wnT:#352a12;--bd:#f0877f;--bdT:#3a1d1b;--on:#0f1a1f}
+*{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:400 15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+nav{background:var(--sf);border-right:1px solid var(--ln);padding:20px 14px;position:sticky;top:0;align-self:start;height:100vh}
+.brand{font-weight:600;font-size:18px;padding:0 8px 4px}
+.sub{color:var(--mu);font-size:13px;padding:0 8px 18px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:9px 10px;border-radius:6px;font:inherit;cursor:pointer;margin-bottom:2px}
+nav button:hover{background:var(--bg)}
+nav button.on{background:var(--acT);color:var(--ac);font-weight:600}
+.note{margin:18px 8px 0;font-size:12.5px;color:var(--mu);border-top:1px solid var(--ln);padding-top:12px}
+main{padding:28px 32px 60px;max-width:1040px;width:100%}
+h1{font-size:24px;line-height:1.2;margin:0 0 4px;font-weight:600}
+h2{font-size:16px;margin:0 0 12px;font-weight:600}
+.lead{color:var(--mu);margin:0 0 22px;max-width:62ch}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:18px;margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font-size:26px;font-weight:600;line-height:1.2}
+.kpi span{color:var(--mu);font-size:13px}
+.bar{display:grid;grid-template-columns:minmax(120px,210px) 1fr 32px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.track{background:var(--bg);height:12px;border-radius:3px;overflow:hidden}
+.fill{height:100%;background:var(--ac);border-radius:3px}
+.stack{display:flex;height:14px;border-radius:3px;overflow:hidden;margin:8px 0 10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mu)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1px solid var(--ln);background:var(--sf);color:var(--ink);padding:5px 12px;border-radius:999px;font:inherit;font-size:13.5px;cursor:pointer}
+.chip.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+th{text-align:left;font-weight:500;color:var(--mu);padding:8px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--bg)}
+.num{text-align:right}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:500}
+.p-ok{background:var(--okT);color:var(--ok)}.p-wn{background:var(--wnT);color:var(--wn)}.p-bd{background:var(--bdT);color:var(--bd)}.p-ac{background:var(--acT);color:var(--ac)}.p-mu{background:var(--bg);color:var(--mu);border:1px solid var(--ln)}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:4px}
+.back{background:none;border:0;color:var(--ac);font:inherit;cursor:pointer;padding:0;margin-bottom:12px}
+.cols{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:start}
+dl{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;margin:0;font-size:14px}
+dt{color:var(--mu)}dd{margin:0}
+.chk{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:11px 0;border-bottom:1px solid var(--ln)}
+.chk:last-child{border-bottom:0}
+.ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600}
+.chk .t{font-weight:500}.chk .d{color:var(--mu);font-size:13.5px}
+.meter{position:relative;height:8px;background:var(--bg);border-radius:4px;margin:8px 0 2px;overflow:hidden;max-width:380px}
+.meter i{display:block;height:100%;border-radius:4px}
+.hist{list-style:none;margin:0;padding:0;font-size:13.5px}
+.hist li{padding:7px 0 7px 14px;border-left:2px solid var(--ln);color:var(--mu)}
+.hist b{color:var(--ink);font-weight:500}
+label{display:block;font-size:13px;color:var(--mu);margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:8px 10px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.btn{font:inherit;font-weight:500;border:1px solid var(--ac);background:var(--ac);color:var(--on);padding:8px 16px;border-radius:6px;cursor:pointer;margin-top:12px}
+.btn.alt{background:none;color:var(--bd);border-color:var(--bd)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media (max-width:860px){
+ .app{grid-template-columns:1fr}
+ nav{position:sticky;top:0;height:auto;z-index:5;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:10px 12px;border-right:0;border-bottom:1px solid var(--ln)}
+ .brand{padding:0 8px 0 0;white-space:nowrap}.sub,.note{display:none}
+ nav button{width:auto;white-space:nowrap;margin:0}
+ main{padding:20px 16px 60px}.cols{grid-template-columns:1fr}.bar{grid-template-columns:110px 1fr 28px}
+}
+.lg{display:grid;grid-template-columns:1.1fr 1fr;min-height:100vh}
+.lgL{background:#0c3f4c;color:#e6f3f6;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.brand2{font-weight:600;font-size:20px}
+.lgL h2{font-size:34px;line-height:1.15;font-weight:600;max-width:17ch;margin:0 0 14px}
+.lgL p{max-width:46ch;color:#b7d3da;margin:0}
+.lgL .sm{font-size:13px}
+.lgR{display:grid;place-items:center;padding:32px}
+.lgF{width:100%;max-width:380px}
+.er{color:var(--bd);font-size:13.5px;min-height:20px;margin-top:10px}
+.demo{margin-top:26px;border-top:1px solid var(--ln);padding-top:16px}
+.acc{display:block;width:100%;text-align:left;font:inherit;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:6px;padding:8px 12px;margin-bottom:8px;cursor:pointer}
+.acc:hover{border-color:var(--ac)}.acc span{color:var(--mu);font-size:13px}
+.who{margin:18px 8px 0;font-size:13px;color:var(--mu)}
+.who button{margin-top:6px;border:1px solid var(--ln)!important;text-align:center!important}
+@media (max-width:860px){.lg{grid-template-columns:1fr}.lgL{padding:28px;gap:18px}.lgL h2{font-size:26px}.who{margin:0 0 0 auto;display:flex;gap:8px;align-items:center;white-space:nowrap}.who button{margin:0}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="login" class="lg">
+ <div class="lgL"><div class="brand2">WarrantyDesk</div><div><h2>From dealer claim to supplier recovery in one place.</h2><p>Dealers log claims, the warranty team checks them against coverage rules, and approvers decide within their limits.</p></div><p class="sm">Demo portal. Swap this panel for your company logo and brand colours.</p></div>
+ <div class="lgR"><div class="lgF"><h1>Sign in</h1><p class="lead">Use your work email.</p>
+  <label for="em">Email</label><input id="em" type="email" autocomplete="username">
+  <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+  <div id="er" class="er" role="alert"></div>
+  <button class="btn" id="lgb" style="width:100%;margin-top:4px">Sign in</button>
+  <div class="demo"><h2>Demo accounts</h2>
+   <button class="acc" data-u="0">Dealer<br><span>dealer@demo.com</span></button>
+   <button class="acc" data-u="1">Warranty executive<br><span>executive@demo.com</span></button>
+   <button class="acc" data-u="2">Approver<br><span>approver@demo.com</span></button>
+   <p style="margin:4px 0 0;font-size:13px;color:var(--mu)">Password for all three: demo123</p></div>
+ </div></div>
+</div>
+<div class="app" id="app" style="display:none">
+<nav>
+ <div class="brand">WarrantyDesk</div><div class="sub">Demo workspace</div>
+ <button data-v="dash">Dashboard</button>
+ <button data-v="claims">Claims</button>
+ <button data-v="new">New claim</button>
+ <div class="who" id="who"></div>
+ <div class="note">Made-up vehicles, dealers and amounts. Sign-in is simulated in the browser, and changes last until you reload.</div>
+</nav>
+<main id="main"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+var TODAY="2026-12-10";
+var VEH=[
+["DEMO-HB-0124","Hatch 1.2","2024-03-18"],["DEMO-SD-0377","Sedan 1.5","2023-06-02"],["DEMO-SU-0562","SUV 2.0 Diesel","2024-09-11"],
+["DEMO-EV-0098","EV Crossover","2022-11-20"],["DEMO-SU-0610","SUV 2.0 Diesel","2021-12-05"],["DEMO-EV-0145","EV Crossover","2025-02-14"],
+["DEMO-HB-0251","Hatch 1.2","2025-07-01"],["DEMO-SD-0420","Sedan 1.5","2024-01-09"]].map(function(v){return{vin:v[0],model:v[1],sale:v[2]}});
+var DEALERS=["Pune Central","Mumbai West","Bengaluru South","Chennai OMR","Delhi North","Hyderabad Hitec"];
+var CODES={E01:{n:"Engine oil leak",cat:"Powertrain",cap:45000},T02:{n:"Clutch judder",cat:"Powertrain",cap:30000},L01:{n:"ECU fault",cat:"Electrical",cap:28000},L02:{n:"Infotainment unit dead",cat:"Electrical",cap:18000},B01:{n:"HV battery cell imbalance",cat:"Battery",cap:250000},P01:{n:"Paint peeling",cat:"Body",cap:20000},S01:{n:"Suspension noise",cat:"Chassis",cap:15000}};
+var RULES={Powertrain:{m:36,km:100000},Electrical:{m:24,km:50000},Battery:{m:96,km:160000},Body:{m:24,km:40000},Chassis:{m:24,km:50000}};
+var REJ=["Out of warranty","Misuse or abuse","Non-genuine part fitted","Duplicate claim","Insufficient evidence"];
+var N=1009;
+function C(id,vin,dl,rd,odo,code,amt,st,ap,rej){return{id:"C-"+id,vin:vin,dealer:dl,rd:rd,odo:odo,code:code,amt:amt,st:st,ap:ap||0,rej:rej||"",note:"",hist:[{w:"Dealer portal",t:"Claim submitted"}].concat(st=="Submitted"?[]:[{w:"A. Rao",t:"Moved to Under review"}]).concat(st=="Approved"||st=="Closed"?[{w:"S. Iyer",t:"Approved "+inr(ap)}]:[]).concat(st=="Rejected"?[{w:"S. Iyer",t:"Rejected: "+rej}]:[]).concat(st=="Closed"?[{w:"A. Rao",t:"Claim closed"}]:[])}}
+var CL=[C(1001,"DEMO-HB-0124","Pune Central","2026-11-20",38200,"E01",21500,"Under review"),
+C(1002,"DEMO-SD-0420","Mumbai West","2026-11-25",61000,"T02",32500,"Submitted"),
+C(1003,"DEMO-SU-0562","Bengaluru South","2026-12-01",24500,"L01",26000,"Approved",26000),
+C(1004,"DEMO-EV-0098","Chennai OMR","2026-11-10",71000,"B01",184000,"Under review"),
+C(1005,"DEMO-SU-0610","Delhi North","2026-11-28",98000,"E01",38000,"Rejected",0,"Out of warranty"),
+C(1006,"DEMO-HB-0251","Hyderabad Hitec","2026-12-03",15800,"L02",14500,"Submitted"),
+C(1007,"DEMO-HB-0124","Pune Central","2026-12-05",38900,"E01",21500,"Submitted"),
+C(1008,"DEMO-EV-0145","Mumbai West","2026-11-15",12000,"P01",9800,"Closed",9800),
+C(1009,"DEMO-SU-0562","Bengaluru South","2026-12-07",24800,"S01",12000,"Submitted")];
+function inr(n){return "₹"+Number(n).toLocaleString("en-IN")}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function day(s){return Date.parse(s+"T00:00:00Z")}
+function vOf(vin){return VEH.filter(function(v){return v.vin==vin})[0]}
+function elig(c){
+ var v=vOf(c.vin),f=CODES[c.code],r=f&&RULES[f.cat],k=[];
+ if(!v){k.push({s:"fail",t:"Vehicle found with a sale date",d:"No vehicle with this VIN in the master data."});return fin(k)}
+ k.push({s:"pass",t:"Vehicle found with a sale date",d:v.model+", sold "+v.sale});
+ var mo=(day(c.rd)-day(v.sale))/(864e5*30.4375);
+ k.push({s:mo<=r.m?"pass":"fail",t:"Months in service within limit",d:mo.toFixed(1)+" of "+r.m+" months ("+f.cat+")",pct:mo/r.m*100});
+ k.push({s:c.odo<=r.km?"pass":"fail",t:"Odometer within limit",d:Number(c.odo).toLocaleString("en-IN")+" of "+r.km.toLocaleString("en-IN")+" km",pct:c.odo/r.km*100});
+ var cov=f.cat!="Battery"||v.model.indexOf("EV")==0;
+ k.push({s:cov?"pass":"fail",t:"Part covered for this model",d:cov?f.cat+" parts are covered on "+v.model:"HV battery cover applies to EV models only."});
+ var dup=CL.filter(function(o){return o.id!=c.id&&o.vin==c.vin&&o.code==c.code&&o.st!="Rejected"&&Math.abs(day(o.rd)-day(c.rd))<=90*864e5})[0];
+ k.push({s:dup?"warn":"pass",t:"No duplicate claim",d:dup?"Same VIN and failure code already claimed on "+dup.rd+" ("+dup.id+").":"No similar claim within 90 days."});
+ k.push({s:c.amt<=f.cap?"pass":"warn",t:"Cost within limit for this failure code",d:inr(c.amt)+" claimed against a limit of "+inr(f.cap)});
+ return fin(k)}
+function fin(k){var bad=k.some(function(x){return x.s=="fail"}),w=k.some(function(x){return x.s=="warn"});return{checks:k,v:bad?"Not eligible":w?"Needs review":"Eligible"}}
+var VP={"Eligible":"p-ok","Needs review":"p-wn","Not eligible":"p-bd"},SP={Submitted:"p-mu","Under review":"p-ac",Approved:"p-ok",Rejected:"p-bd",Closed:"p-mu"};
+var ST=["Submitted","Under review","Approved","Rejected","Closed"],SC={Submitted:"#8a9aa3","Under review":"#2a8fa6",Approved:"#1f7a4d",Rejected:"#b3322b",Closed:"#c9a227"};
+var S={v:"dash",id:null,f:"All"};
+function pill(t,c){return '<span class="pill '+c+'">'+t+'</span>'}
+function go(v,id){S.v=v;S.id=id||null;render();window.scrollTo(0,0)}
+function toast(m){var t=document.getElementById("toast");t.textContent=m;t.className="toast show";setTimeout(function(){t.className="toast"},2200)}
+function dash(){
+ var CL=VIS(),n=CL.length,open=CL.filter(function(c){return c.st=="Submitted"||c.st=="Under review"}).length,ap=CL.filter(function(c){return c.st=="Approved"||c.st=="Closed"}),dec=ap.length+CL.filter(function(c){return c.st=="Rejected"}).length;
+ var tot=ap.reduce(function(a,c){return a+c.ap},0),cnt={};CL.forEach(function(c){cnt[c.code]=(cnt[c.code]||0)+1});
+ var codes=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}),mx=cnt[codes[0]];
+ var h='<h1>Dashboard</h1><p class="lead">Where claims stand and which failures show up most.</p><div class="kpis">'+
+ [[n,"Claims logged"],[open,"Waiting for action"],[dec?Math.round(ap.length/dec*100)+"%":"–","Approval rate on decided claims"],[inr(tot),"Approved so far"]].map(function(k){return '<div class="kpi"><b>'+k[0]+'</b><span>'+k[1]+'</span></div>'}).join("")+'</div>';
+ h+='<div class="card"><h2>Top failure codes</h2>'+codes.map(function(c){return '<div class="bar"><span>'+c+" "+CODES[c].n+'</span><div class="track"><div class="fill" style="width:'+cnt[c]/mx*100+'%"></div></div><b>'+cnt[c]+'</b></div>'}).join("")+'</div>';
+ h+='<div class="card"><h2>Claims by status</h2><div class="stack">'+ST.map(function(s){var k=CL.filter(function(c){return c.st==s}).length;return k?'<div style="flex:'+k+';background:'+SC[s]+'"></div>':""}).join("")+'</div><div class="legend">'+ST.map(function(s){return '<span><i class="dot" style="background:'+SC[s]+'"></i>'+s+" "+CL.filter(function(c){return c.st==s}).length+'</span>'}).join("")+'</div></div>';
+ return h}
+function list(){
+ var fs=["All"].concat(ST),rows=VIS().filter(function(c){return S.f=="All"||c.st==S.f}).slice().reverse();
+ return '<h1>Claims</h1><p class="lead">Select a claim to see its eligibility checks and decide.</p><div class="chips">'+fs.map(function(f){return '<button class="chip'+(f==S.f?" on":"")+'" data-f="'+f+'">'+f+'</button>'}).join("")+'</div><div class="card wrap"><table><thead><tr><th>Claim</th><th>VIN</th><th>Dealer</th><th>Failure</th><th class="num">Claimed</th><th>Status</th><th>Check result</th></tr></thead><tbody>'+
+ (rows.map(function(c){return '<tr data-id="'+c.id+'"><td><b>'+c.id+'</b></td><td>'+c.vin+'</td><td>'+c.dealer+'</td><td>'+c.code+" "+CODES[c.code].n+'</td><td class="num">'+inr(c.amt)+'</td><td>'+pill(c.st,SP[c.st])+'</td><td>'+pill(elig(c).v,VP[elig(c).v])+'</td></tr>'}).join("")||'<tr><td colspan="7">No claims with this status yet.</td></tr>')+'</tbody></table></div>'}
+function checks(e){
+ var m={pass:["✓","p-ok"],warn:["!","p-wn"],fail:["✕","p-bd"]},col={pass:"var(--ok)",warn:"var(--wn)",fail:"var(--bd)"};
+ return e.checks.map(function(x){return '<div class="chk"><span class="ic '+m[x.s][1]+'">'+m[x.s][0]+'</span><div><div class="t">'+x.t+'</div><div class="d">'+x.d+'</div>'+(x.pct!=null?'<div class="meter"><i style="width:'+Math.min(100,x.pct)+'%;background:'+col[x.s]+'"></i></div>':"")+'</div></div>'}).join("")}
+function detail(){
+ var c=CL.filter(function(x){return x.id==S.id})[0],v=vOf(c.vin),e=elig(c),f=CODES[c.code],a="";
+ if(S.u.role=="dealer")a='<p style="margin:0">'+(c.st=="Rejected"?"Rejected: "+esc(c.rej)+".":c.st=="Approved"||c.st=="Closed"?"Approved for "+inr(c.ap)+".":"With the warranty team. The decision will show here.")+'</p>';
+ else if(S.u.role=="exec"&&c.st=="Under review"&&c.amt>LIMIT)a='<p style="margin:0">This claim is above '+inr(LIMIT)+'. An approver needs to decide it.</p>';
+ else if(c.st=="Submitted")a='<button class="btn" id="start">Start review</button>';
+ else if(c.st=="Under review")a=(e.v=="Not eligible"?'<p class="d" style="color:var(--bd);margin:0 0 4px">Checks failed. Approving will be logged as an override.</p>':"")+'<label for="amt">Approved amount (₹)</label><input id="amt" type="number" value="'+c.amt+'"><button class="btn" id="appr">Approve claim</button><label for="rej">Rejection reason</label><select id="rej">'+REJ.map(function(r){return "<option>"+r+"</option>"}).join("")+'</select><button class="btn alt" id="rejb">Reject claim</button>';
+ else if(c.st=="Approved")a='<p style="margin:0">Approved for '+inr(c.ap)+'.</p><button class="btn" id="close">Close claim</button>';
+ else a='<p style="margin:0">'+(c.st=="Rejected"?"Rejected: "+esc(c.rej)+".":"This claim is closed.")+'</p>';
+ return '<button class="back" id="bk">Back to claims</button><div class="head"><h1>'+c.id+'</h1>'+pill(c.st,SP[c.st])+pill(e.v,VP[e.v])+'</div><p class="lead">'+f.n+" on "+v.model+", "+c.dealer+'</p><div class="cols"><div><div class="card"><h2>Eligibility checks</h2>'+checks(e)+'</div><div class="card"><h2>Claim details</h2><dl><dt>VIN</dt><dd>'+c.vin+'</dd><dt>Repair date</dt><dd>'+c.rd+'</dd><dt>Odometer</dt><dd>'+c.odo.toLocaleString("en-IN")+' km</dd><dt>Failure code</dt><dd>'+c.code+" "+f.n+'</dd><dt>Claimed</dt><dd>'+inr(c.amt)+'</dd><dt>Complaint</dt><dd>'+esc(c.note||"Customer reports the fault on the dashboard.")+'</dd></dl></div></div><div><div class="card"><h2>Decision</h2>'+a+'</div><div class="card"><h2>History</h2><ul class="hist">'+c.hist.map(function(h){return "<li><b>"+h.t+"</b><br>"+h.w+"</li>"}).join("")+'</ul></div></div></div>'}
+function form(){
+ return '<h1>New claim</h1><p class="lead">Fill in the repair details. The checks on the right update as you type.</p><div class="cols"><div class="card"><label for="vin">Vehicle</label><select id="vin">'+VEH.map(function(v){return '<option value="'+v.vin+'">'+v.vin+" · "+v.model+"</option>"}).join("")+'</select><label for="dl">Dealer</label><select id="dl">'+(S.u.role=="dealer"?[S.u.dealer]:DEALERS).map(function(d){return "<option>"+d+"</option>"}).join("")+'</select><div class="row2"><div><label for="rd">Repair date</label><input id="rd" type="date" value="'+TODAY+'"></div><div><label for="odo">Odometer (km)</label><input id="odo" type="number" value="30000"></div></div><label for="code">Failure code</label><select id="code">'+Object.keys(CODES).map(function(k){return '<option value="'+k+'">'+k+" "+CODES[k].n+"</option>"}).join("")+'</select><label for="amt">Claimed amount (₹)</label><input id="amt" type="number" value="15000"><label for="nt">Customer complaint</label><textarea id="nt" rows="3"></textarea><button class="btn" id="sub">Submit claim</button></div><div class="card"><h2>Eligibility preview</h2><div id="pv"></div></div></div>'}
+function draft(){var g=function(i){return document.getElementById(i).value};return{id:"draft",vin:g("vin"),dealer:g("dl"),rd:g("rd")||TODAY,odo:+g("odo")||0,code:g("code"),amt:+g("amt")||0,note:g("nt")}}
+function preview(){var e=elig(draft());document.getElementById("pv").innerHTML='<p style="margin:0 0 6px">'+pill(e.v,VP[e.v])+'</p>'+checks(e)}
+function render(){
+ var m=document.getElementById("main");
+ m.innerHTML=S.v=="dash"?dash():S.v=="claims"?list():S.v=="claim"?detail():form();
+ [].forEach.call(document.querySelectorAll("nav button"),function(b){b.className=b.dataset.v==(S.v=="claim"?"claims":S.v)?"on":""});
+ [].forEach.call(m.querySelectorAll("[data-f]"),function(b){b.onclick=function(){S.f=b.dataset.f;render()}});
+ [].forEach.call(m.querySelectorAll("tr[data-id]"),function(r){r.onclick=function(){go("claim",r.dataset.id)}});
+ var $=function(i){return document.getElementById(i)},cur=S.id&&CL.filter(function(x){return x.id==S.id})[0];
+ function step(st,w,t,x){cur.st=st;cur.hist.push({w:S.u.name,t:t});if(x)x();render();toast(t+".")}
+ if($("bk"))$("bk").onclick=function(){go("claims")};
+ if($("start"))$("start").onclick=function(){step("Under review",0,"Moved to Under review")};
+ if($("appr"))$("appr").onclick=function(){var a=+$("amt").value||0;if(S.u.role=="exec"&&a>LIMIT){toast("Executives can approve up to "+inr(LIMIT)+".");return}var o=elig(cur).v=="Not eligible";step("Approved",0,"Approved "+inr(a)+(o?" (override)":""),function(){cur.ap=a})};
+ if($("rejb"))$("rejb").onclick=function(){var r=$("rej").value;step("Rejected",0,"Rejected: "+r,function(){cur.rej=r})};
+ if($("close"))$("close").onclick=function(){step("Closed",0,"Claim closed")};
+ if($("sub")){["vin","dl","rd","odo","code","amt","nt"].forEach(function(i){$(i).oninput=preview});preview();
+  $("sub").onclick=function(){var d=draft();d.id="C-"+(++N);d.st="Submitted";d.ap=0;d.rej="";d.hist=[{w:S.u.name,t:"Claim submitted"}];CL.push(d);S.f="All";go("claim",d.id);toast("Claim "+d.id+" submitted.")}}}
+var USERS=[{e:"dealer@demo.com",p:"demo123",name:"Priya Nair",role:"dealer",dealer:"Pune Central",label:"Dealer"},{e:"executive@demo.com",p:"demo123",name:"A. Rao",role:"exec",label:"Warranty executive"},{e:"approver@demo.com",p:"demo123",name:"S. Iyer",role:"approver",label:"Approver"}],LIMIT=50000;
+function VIS(){return S.u.role=="dealer"?CL.filter(function(c){return c.dealer==S.u.dealer}):CL}
+function $i(i){return document.getElementById(i)}
+function signIn(u){S.u=u;S.f="All";S.id=null;S.v=u.role=="dealer"?"claims":"dash";$i("login").style.display="none";$i("app").style.display="";$i("who").innerHTML="<span>"+esc(u.name)+"<br>"+u.label+"</span><button data-out=\"1\">Sign out</button>";$i("er").textContent="";render();window.scrollTo(0,0)}
+function signOut(){S.u=null;$i("app").style.display="none";$i("login").style.display="";$i("pw").value=""}
+function tryLogin(){var e=$i("em").value.trim().toLowerCase(),p=$i("pw").value,u=USERS.filter(function(x){return x.e==e&&x.p==p})[0];if(u)signIn(u);else $i("er").textContent="Email or password is incorrect. Use one of the demo accounts below."}
+[].forEach.call(document.querySelectorAll(".acc"),function(b){b.onclick=function(){var u=USERS[+b.dataset.u];$i("em").value=u.e;$i("pw").value=u.p;$i("er").textContent="";$i("lgb").focus()}});
+$i("lgb").onclick=tryLogin;
+["em","pw"].forEach(function(i){$i(i).addEventListener("keydown",function(e){if(e.key=="Enter")tryLogin()})});
+document.querySelector("nav").addEventListener("click",function(e){if(e.target.dataset.out){signOut();return}if(e.target.dataset.v)go(e.target.dataset.v)});
+S.u=null;
+</script>
+</body>
+</html>
